@@ -1,0 +1,111 @@
+from IPython.display import display, HTML
+
+game = r"""
+<div id="racer" style="max-width:420px;margin:auto;text-align:center;
+font-family:Arial;background:#171717;color:white;padding:12px;border-radius:15px">
+  <h2>🏁 TURBO RACER</h2>
+  <div id="score" style="font-size:20px;margin:8px">⭐ Score: 0</div>
+  <canvas id="track" width="360" height="540"
+  style="width:100%;max-width:360px;background:#444;border-radius:10px;
+  touch-action:none"></canvas>
+  <div style="display:flex;gap:12px;margin-top:12px">
+    <button id="left" style="flex:1;padding:18px;font-size:22px">⬅️</button>
+    <button id="right" style="flex:1;padding:18px;font-size:22px">➡️</button>
+  </div>
+  <button id="restart" style="margin-top:12px;padding:12px 25px;
+  font-size:17px">🔄 Restart</button>
+  <p id="message">Dodge the traffic and survive!</p>
+</div>
+
+<script>
+(() => {
+const canvas = document.getElementById("track");
+const ctx = canvas.getContext("2d");
+const scoreText = document.getElementById("score");
+const message = document.getElementById("message");
+
+let lane = 1, cars = [], score = 0, over = false;
+let last = 0, spawn = 0;
+const laneX = [65,180,295];
+
+function reset() {
+  lane = 1; cars = []; score = 0; over = false;
+  last = 0; spawn = 0;
+  message.textContent = "Dodge the traffic and survive!";
+  scoreText.textContent = "⭐ Score: 0";
+}
+function move(d) {
+  if (!over) lane = Math.max(0,Math.min(2,lane+d));
+}
+document.getElementById("left").onclick = () => move(-1);
+document.getElementById("right").onclick = () => move(1);
+document.getElementById("restart").onclick = reset;
+
+function drawCar(x,y,color,player=false) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x-19,y-29,38,58);
+  ctx.fillStyle = "#bdeaff";
+  ctx.fillRect(x-13,y-19,26,13);
+  ctx.fillStyle = "#222";
+  ctx.fillRect(x-22,y-20,5,15);
+  ctx.fillRect(x+17,y-20,5,15);
+  ctx.fillRect(x-22,y+12,5,15);
+  ctx.fillRect(x+17,y+12,5,15);
+  if(player) {
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(x-12,y+18,24,4);
+  }
+}
+function frame(t) {
+  const dt = Math.min((t-last)/1000 || 0,0.04);
+  last = t;
+  ctx.clearRect(0,0,360,540);
+  ctx.fillStyle="#28733b"; ctx.fillRect(0,0,360,540);
+  ctx.fillStyle="#444"; ctx.fillRect(30,0,300,540);
+
+  ctx.strokeStyle="white"; ctx.lineWidth=3;
+  ctx.setLineDash([25,20]);
+  ctx.lineDashOffset=-(t/15)%45;
+  ctx.beginPath();
+  ctx.moveTo(130,0); ctx.lineTo(130,540);
+  ctx.moveTo(245,0); ctx.lineTo(245,540);
+  ctx.stroke(); ctx.setLineDash([]);
+
+  if(!over) {
+    spawn += dt;
+    let speed = 190 + Math.min(score*2,180);
+    if(spawn > Math.max(0.45,1.05-score*0.008)) {
+      cars.push({lane:Math.floor(Math.random()*3),y:-35});
+      spawn=0;
+    }
+    for(let c of cars) c.y += speed*dt;
+    cars = cars.filter(c => c.y < 590);
+    score += dt*10;
+    for(let c of cars) {
+      if(c.lane===lane && c.y>480 && c.y<535) {
+        over=true;
+        message.textContent="💥 GAME OVER! Tap Restart.";
+      }
+    }
+    scoreText.textContent="⭐ Score: "+Math.floor(score);
+  }
+
+  for(let c of cars) drawCar(laneX[c.lane],c.y,"#ffb52e");
+  drawCar(laneX[lane],485,"#18a9ff",true);
+
+  if(over) {
+    ctx.fillStyle="rgba(0,0,0,.65)";
+    ctx.fillRect(25,205,310,100);
+    ctx.fillStyle="white"; ctx.textAlign="center";
+    ctx.font="bold 30px Arial";
+    ctx.fillText("GAME OVER!",180,250);
+    ctx.font="18px Arial";
+    ctx.fillText("Score: "+Math.floor(score),180,280);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+"""
+display(HTML(game))
